@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Diets · {{ pet.name }} · Pawfolio{% endblock %}
+
+{% block content %}
+<div class="stage">
+    <div class="container content-col">
+        <span class="eyebrow">{{ pet.name }}</span>
+        <h1 class="headline">Diets</h1>
+        <div class="row g-5">
+            <div class="col-lg-7">
+                {% if not last %}
+                    <p class="status-line">We don't know {{ pet.name }}'s weight yet</p>
+                    <p class="empty-note">Add a weight in Tracking</p>
+                    <div class="actions" style="animation-delay: .3s">
+                        <a class="btn-pine" href="{{ url_for('tracking', pet_id=pet.id) }}">Go to Tracking</a>
+                    </div>
+                {% else %}
+                    <p class="status-line">
+                        {% if status in ('underweight', 'perfect', 'overweight') %}
+                            {{ pet.name }} is <span class="badge-status s-{{ status }}">{{ status_text[status] }}</span>
+                        {% elif status == 'growing' %}
+                            {{ pet.name }} is still growing, so a growth diet is the best choice
+                        {% else %}
+                            There is no weight range for this breed, so these are general suggestions
+                        {% endif %}
+                    </p>
+                    <p class="diet-meta">
+                        Based on the track of {{ last.track_date.strftime('%d %b %Y') }}
+                        ({{ "%g"|format(last.weight_kg) }} kg)
+                        {% if stale %}
+                            It is a bit old, so <a href="{{ url_for('tracking', pet_id=pet.id) }}">Update it in Tracking</a>
+                        {% endif %}
+                    </p>
+                    {% if info.too_young %}
+                        <div class="diet-note">
+                            {{ pet.name }} is under 8 weeks old. Please ask your vet
+                        </div>
+                    {% else %}
+                        <div class="feed-summary">
+                            <p class="section-label">Daily enery for {{ pet.name }}</p>
+                            <p class="kcal">≈ {{ info.kcal|span }} <span>kcal per day</span></p>
+                            <div class="chips">
+                                <span class="chips">{{ "%g"|format(info.weight) }} kg</span>
+                                {% if info.size %}
+                                    <span class="chip">{{ "%g"|format(info.weight) }} kg</span>
+                                    {% if info.size %}
+                                        <span class="chip">{{ info.size|capitalize }} {{ pet.breed.species }}</span>
+                                    {% endif %}
+                                    <span class="chip">{{ info.meals_per_day }} meals a day</span>
+                                {% endif %}
+                            </div>
+                            {% if info.ideal %}
+                                <p class="diet-meta">Calculates for an ideal weight of about {{ "%g"|format(info.ideal) }} kg</p>
+                            {% endif %}
+                            {% if info.size_note %}
+                                <p class="diet-meta">{{ info.size_note }}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% if info.far_off %}
+                        <div class="diet-note warn">
+                            {{ pet.name }}'s weight is far from the usual range for {{ pet.breed.name }}
+                            Please seea vet before changing the diet
+                        </div>
+                    {% endif %}
+                    <p class="section-label">We recommend:</p>
+                    <div class="meal-list">
+                        {% for item in items %}
+                            {% set meal = item.meal %}
+                            {% set plan = item.plan %}
+                            {% set price = meal|money_range %}
+                            <article class="meal-card" style="--i: {{ loop.index0 }}">
+                                <span class="meal-thumb">
+                                    <img src="{{ url_for('static', filename=meal.image_path) }}" alt="" loading="lazy">
+                                </span>
+                                <div class="meal-body">
+                                    <h3>{{ meal.name }}</h3>
+                                    <p>{{ meal.description }}</p>
+                                    <p class="meal-price">
+                                        {% if price %}
+                                            <strong>≈ {{ price }} {{ currency }}</strong>
+                                            <span>{{ meal.price_unit }}</span>
+                                        {% else %}
+                                            <span class="muted">Price varies</span>
+                                        {% endif %}
+                                    </p>
+                                    {% if plan.grams %}
+                                        <p class="meal portion">
+                                            <strong>≈ {{ plan.grams|span }} g</strong>
+                                            {% if plan.units %}
+                                                (≈ {{ plan.units|span }} {{ 'can' if plan.units[1] <= 1 else 'cans' }} of {{ meal.pack_grams }} g)
+                                            {% endif %}
+                                            {% if plan.cost %}
+                                                · ≈ ${{ plan.cost|span }} {{ currency }} / month
+                                            {% endif %}
+                                        </p>
+                                    {% else %}
+                                        <p class="meal-portion muted">
+                                            {{ 'Ask your vet for portions' if info.too_young else 'Portion varies' }}
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% else %}
+                            <p class="empty-note">No meals loaded yet. Run seed_meals.py</p>
+                        {% endfor %}
+                    </div>
+                    {% if items|selectattr('meal.price_min')|list %}
+                        <p class="price-note">
+                            Approximate prices in {{ currency }}, as of {{ prices_as_of }}.
+                            Monthly cost = daily portion × 30 days of that food.
+                        </p>
+                    {% endif %}
+                    <p class="price-note">
+                        Portions are estimates. Always check the package of the food and adjust with your vet.
+                    </p>
+                    {% if note %}
+                        <p class="diet-note">{{ note }}</p>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <div class="col-lg-5">
+                <div class="track-form-card vet-card">
+                    <p class="section-label">Need a hand?</p>
+                    <p> A vet can adjust this plan to {{ pet.name }}. These are general suggestions.</p>
+                    <a class="btn-pine" href="{{ url_for('veterinary', pet_id=pet.id) }}">For contacting a Veterinarian</a>
+                </div>
+                <a class="back-link" href="{{ url_for('dashboard', pet = pet.id) }}">Return</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

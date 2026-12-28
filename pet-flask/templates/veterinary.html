@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Veterinary · {{ pet.name }} · Pawfolio{% endblock %}
+
+{% block content %}
+<div class="stage">
+  <div class="container content-col">
+
+    <span class="eyebrow">{{ pet.name }}</span>
+    <h1 class="headline">Veterinary</h1>
+
+    <div class="row">
+      <div class="col-lg-8">
+
+        {% if center is not none %}
+          <div class="range-picker" role="group" aria-label="Search range">
+            <span class="field-label">Search range</span>
+            {% for key, value in ranges.items() %}
+              <a class="range-opt{% if key == choice %} is-active{% endif %}"
+                 href="{{ url_for('veterinary', pet_id=pet.id, range=key) }}"
+                 {% if key == choice %}aria-current="true"{% endif %}>
+                {{ key|capitalize }}
+                {% if value %}<small>±{{ value }}</small>{% else %}<small>every vet</small>{% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if error %}
+          <div class="diet-note warn" role="alert">
+            <strong>We couldn't find veterinaries for you.</strong><br>
+            {{ error }}
+          </div>
+
+          {% if choice != 'all' %}
+            <p class="price-note">Check the zipcode of your account, or see every registered veterinary.</p>
+            <div class="actions" style="animation-delay:.3s">
+              <a class="btn-sage" href="{{ url_for('veterinary', pet_id=pet.id, range='all') }}">Show all veterinaries</a>
+            </div>
+          {% endif %}
+
+        {% else %}
+          <p class="status-line">
+            {{ vets|length }} veterinar{{ 'y' if vets|length == 1 else 'ies' }}
+            {% if zip_range %}near zipcode <strong>{{ zipcode }}</strong>{% else %}registered{% endif %}
+          </p>
+          <p class="diet-meta">
+            {% if zip_range %}
+              Showing zipcodes within ±{{ zip_range }} of yours, the closest first.
+            {% elif center is not none %}
+              Showing every registered veterinary, the closest to your zipcode first.
+            {% else %}
+              Showing every registered veterinary.
+            {% endif %}
+          </p>
+          <p class="diet-meta">
+            Your zipcode: <strong>{{ zipcode }}</strong>
+            <a href="{{ url_for('account', next=url_for('veterinary', pet_id=pet.id, range=choice)) }}">Change</a>
+          </p>
+
+          <div class="vet-list">
+            {% for vet in vets %}
+              <article class="vet-item" style="--i: {{ loop.index0 }}">
+                <span class="vet-photo">
+                  <img src="{{ url_for('static', filename=vet.image_path) }}" alt="" loading="lazy">
+                </span>
+                <div class="vet-body">
+                  <h3>{{ vet.name }}</h3>
+                  <p class="vet-clinic">{{ vet.clinic }}</p>
+                  <ul class="vet-details">
+                    <li><span>Address</span>{{ vet.address }} · {{ vet.zipcode }}</li>
+                    <li><span>Phone</span><a href="tel:{{ vet.phone|tel }}">{{ vet.phone }}</a></li>
+                    <li><span>Schedule</span>{{ vet.schedule }}</li>
+                    <li><span>Specialist</span>{{ vet.specialist }}</li>
+                  </ul>
+                  {% if center is not none and vet.zip_num == center %}
+                    <span class="chip">Same zipcode as yours</span>
+                  {% elif center is not none %}
+                    <span class="chip">±{{ (vet.zip_num - center)|abs }} from your zipcode</span>
+                  {% endif %}
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+
+          <p class="price-note">
+            Zipcodes that are numerically close usually, but not always, mean nearby areas.
+            Call before you go to confirm schedule and availability.
+          </p>
+        {% endif %}
+
+        <a class="back-link" href="{{ url_for('dashboard', pet=pet.id) }}">← Return</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

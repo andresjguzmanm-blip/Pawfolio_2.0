@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}My pets · Pawfolio{% endblock %}
+
+{% block content %}
+<div class="stage">
+  <div class="container content-col">
+
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Hi, {{ current_user.first_name }}</span>
+        <h1 class="headline">My <em>pets</em></h1>
+      </div>
+      {% include "_account_icons.html" %}
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="form-alert {{ category }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if pets %}
+    <div class="row g-5 align-items-center mt-1">
+
+      <div class="col-lg-6">
+        <div class="pet-list">
+          {% for pet in pets %}
+            <button type="button"
+                    class="pet-card pet-select{% if pet.id == selected.id %} is-active{% endif %}"
+                    data-id="{{ pet.id }}"
+                    data-name="{{ pet.name }}"
+                    data-breed="{{ pet.breed.name }}"
+                    data-photo="{{ url_for('static', filename=pet.image_path) }}"
+                    data-track="{{ url_for('tracking', pet_id=pet.id) }}"
+                    data-diet="{{ url_for('diet', pet_id=pet.id) }}"
+                    data-vaccines="{{ url_for('vaccines', pet_id=pet.id) }}"
+                    data-vet="{{ url_for('veterinary', pet_id=pet.id) }}"
+                    aria-pressed="{{ 'true' if pet.id == selected.id else 'false' }}">
+              <span class="pet-thumb">
+                <img src="{{ url_for('static', filename=pet.image_path) }}" alt="">
+              </span>
+              <span class="pet-info">
+                <strong>{{ pet.name }}</strong>
+                <span>{{ pet.breed.name }} · {{ pet.gender|capitalize }} · {{ pet.age }} years</span>
+              </span>
+            </button>
+          {% endfor %}
+        </div>
+
+        <p class="section-label">Options for <span class="sel-name">{{ selected.name }}</span></p>
+        <div class="actions" style="animation-delay:.3s">
+          <a class="btn-pine"  id="selTrack"    href="{{ url_for('tracking',   pet_id=selected.id) }}">Tracking</a>
+          <a class="btn-honey" id="selDiet"     href="{{ url_for('diet',       pet_id=selected.id) }}">Diet</a>
+          <a class="btn-sage"  id="selVaccines" href="{{ url_for('vaccines',   pet_id=selected.id) }}">Vaccines</a>
+          <a class="btn-ghost" id="selVet"      href="{{ url_for('veterinary', pet_id=selected.id) }}">Veterinary</a>
+        </div>
+
+        <div class="actions" style="animation-delay:.4s; margin-top:1rem">
+          <a class="btn-clay" href="{{ url_for('new_pet') }}">+ New pet</a>
+        </div>
+      </div>
+
+      <div class="col-lg-6 art-col">
+        <div class="ring" aria-hidden="true"></div>
+        <div class="blob">
+          <img id="petPhoto" class="photo"
+               src="{{ url_for('static', filename=selected.image_path) }}"
+               alt="Photo of {{ selected.name }}">
+        </div>
+      </div>
+
+    </div>
+    {% else %}
+      <p class="empty-note">You haven't added any pets yet.</p>
+      <div class="actions" style="animation-delay:.3s">
+        <a class="btn-pine" href="{{ url_for('new_pet') }}">+ New pet</a>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% if pets %}
+<script>
+  const cards = document.querySelectorAll('.pet-select');
+  const photo = document.getElementById('petPhoto');
+  const nameEls = document.querySelectorAll('.sel-name');
+  const links = {
+    track: document.getElementById('selTrack'),
+    diet: document.getElementById('selDiet'),
+    vaccines: document.getElementById('selVaccines'),
+    vet: document.getElementById('selVet'),
+  };
+  let swapToken = 0;
+
+  function selectPet(btn) {
+    cards.forEach(c => {
+      const on = c === btn;
+      c.classList.toggle('is-active', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    nameEls.forEach(el => el.textContent = btn.dataset.name);
+    links.track.href = btn.dataset.track;
+    links.diet.href = btn.dataset.diet;
+    links.vaccines.href = btn.dataset.vaccines;
+    links.vet.href = btn.dataset.vet;
+    photo.alt = 'Photo of ' + btn.dataset.name;
+    history.replaceState(null, '', '?pet=' + btn.dataset.id); 
+
+    const next = btn.dataset.photo;
+    if (photo.getAttribute('src') === next) return;
+
+    const token = ++swapToken;              
+    photo.classList.add('is-changing');
+    const wait = new Promise(r => setTimeout(r, 200));
+    const loaded = new Promise(r => {
+      const probe = new Image();
+      probe.onload = probe.onerror = r;
+      probe.src = next;
+    });
+    Promise.all([wait, loaded]).then(() => {
+      if (token !== swapToken) return;
+      photo.src = next;
+      photo.classList.remove('is-changing');
+    });
+  }
+
+  cards.forEach(c => c.addEventListener('click', () => selectPet(c)));
+</script>
+{% endif %}
+{% endblock %}

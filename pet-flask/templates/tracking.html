@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Tracking · {{ pet.name }} · Pawfolio{% endblock %}
+
+{% block content %}
+<div class="stage">
+    <div class="container content-col">
+        <span class="eyebrow">{{ pet.name }}</span>
+        <h1 class="headline">Tracking</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="form-alert {{ category }}" role="alert"> {{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+        <div class="row g-5">
+            <div class="col-lg-6">
+                {% if last %}
+                    <p class="section-label"> Your last track:</p>
+                    <div class="stat-titles">
+                        <div class="stat" style="--i:0">
+                            <span>Weight</span>
+                            <strong>{{ "%g"|format(last.weight_kg) }} kg</strong>
+                        </div>
+                        <div class="stat" style="--i:1">
+                            <span>Size</span>
+                            <strong>{{ "%g"|format(last.size_cm) }} cm</strong>
+                        </div>
+                        <div class="stat" style="--i:2">
+                            <span>Date</span>
+                            <strong>{{ last.track_date.strftime('%d %b %Y') }}</strong>
+                        </div>
+                    </div>
+                    <p class="status-line">
+                        {% if status in ('underweight', 'perfect', 'overweight') %}
+                            Your pet was <span class="badge-status s-{{ status }}"> {{ status_text[status] }}</span>
+                        {% elif status == 'growing' %}
+                            {{ pet.name }} is still growing, so the weight is not rated yet.
+                        {% else %}
+                            There is no weight range for this breed.
+                        {% endif %}
+                    </p>
+                    {% if gauge %}
+                        <div class="gauge" aria-hidden="true" style="--lo: {{ gauge.lo }}%; --hi: {{ gauge.hi }}%; --pos: {{ gauge.pos }}%;">
+                            <div class="gauge-zone"></div>
+                            <div class="gauge-marker"></div>
+                        </div>
+                        <p class="gauge-caption">
+                            Ideal for {{ pet.breed.name }}:
+                            {{ "%g"|format(pet.breed.min_weight_kg) }}-{{ "%g"|format(pet.breed.max_weight_kg)}} kg.
+                            This is a guide, not a diagnosis. If you have doubts, ask your vet.
+                        </p>
+                    {% endif %}
+                    <a class="pet-link" href="{{ url_for('diet', pet_id=pet.id) }}">See diet suggestions</a>
+                    <div class="history">
+                        <p class="section-label">History</p>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr><th>Date</th><th>Weight</th><th>Size</th><th>Status</th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for t, st in rows %}
+                                        <tr>
+                                            <td>{{ t.track_date.strftime('%d %b %Y') }}</td>
+                                            <td>{{ "%g"|format(t.weight_kg) }} kg</td>
+                                            <td>{{ "%g"|format(t.size_cm) }} cm</td>
+                                            <td><span class="badge-status mini s-{{ st }}">{{ status_text[st] }}</span></td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="section-label">Your last track: </p>
+                    <p class="empty-note">No track yet. Add the first one with the form.</p>
+                {% endif %}
+            </div>
+            <div class="col-lg-6">
+                <div class="track-form-card">
+                    <p class="section-label">Insert new track</p>
+                    <form method="post" class="register-form" novalidate>
+                        <div class="field" style="--i:0">
+                            <label for="weight">Weight (kg)</label>
+                            <input type="number" id="weight" name="weight" inputmode="decimal" step="0.01" min="0.1" max="150" value="{{ form.get('weight', '') }}" required>
+                        </div>
+                        <div class="field" style="--i:1">
+                            <label for="size">Size (cm)</label>
+                            <input type="number" id="size" name="size" inputmode="decimal" step="0.1" min="1" max="150" value="{{ form.get('size', '') }}" required>
+                        </div>
+                        <div class="field" style="--i:2">
+                            <label for="track_date">Date</label>
+                            <div class="date-wrap">
+                                <input type="date" id="track_date" name="track_date" min="{{ pet.birth_date.isoformat() }}" max="{{ today }}" value="{{ form.get('track_date') or today }}" required>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <button class="btn-pine" type="submit">Save</button>
+                            <a class="btn-clay" href="{{ url_for('tracking', pet_id=pet.id )}}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+                <a class="back-link" href="{{ url_for('dashboard') }}">Return</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

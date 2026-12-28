@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Vaccines · {{ pet.name }} · Pawfolio {% endblock %}
+
+{% block content %}
+<div class="stage">
+    <div class="container content-col">
+        <span class="eyebrow">{{ pet.name }}</span>
+        <hi class="headline">Vaccines</hi>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="form-alert {{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+        <div class="row g-5">
+            <div class="col-lg-7">
+                {% if view == 'needed' %}
+                    <p class="status-line">
+                        {{ pet.name }} has <strong>{{ pending|length }}</strong>
+                        vaccine{{ '' if pending|length == 1 else 's' }} to apply
+                    </p>
+                    <p class="section-label">Vaccines needed</p>
+                    <ul class="vacc-list">
+                        {% for r in pending %}
+                            <li class="vacc-row" style="--i: {{ loop.index0 }}">
+                                <div class="vacc-info">
+                                    <strong>{{ r.type.name }}</strong>
+                                    <span>
+                                        {% if r.status == 'start' %}
+                                            Recommend from week {{ r.type.first_age_weeks }}
+                                        {% else %}
+                                            Was due on {{ r.due-strftime('%d %b %Y') }}
+                                        {% endif %}
+                                        {% if r.doses %} · {{ r.doses }} dose{{ '' if r.doses == 1 else 's' }} recorded{% endif %}
+                                    </span>
+                                </div>
+                                <div class="vacc_when">
+                                    <span class="badge-status mini s-{{ r.status }}">{{ status_text[r.status] }}</span>
+                                    {% if r.status == 'overdue' %}<small>{{ r.when }}</small>{% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <p class="section-label">Did you apply any vaccine?</p>
+                    <div class="actions" style="animation-delay:.3s">
+                        <a class="btn-pine" href="{{ url_for('vaccines', pet_id=pet.id, apply=1) }}">Yes, I applied one</a>
+                        <a class="btn-clay" href="{{ url_for('dashboard', pet=pet.id) }}">Not yet</a>
+                    </div>
+                {% elif view == 'form' %}
+                    <div class="track-form-card">
+                        <p class="section-label">Insert new vaccine</p>
+                        <form method="post" action="{{ url_for('vaccines', pet_id=pet.id) }}" class="register-form" novalidate>
+                            <div class="field" style="--i:0">
+                                <label for="vaccine">Vaccine</label>
+                                <select id="vaccine" name="vaccine" required>
+                                    <option value="">Select a vaccine</option>
+                                    {% for t in types %}
+                                        <option value="{{ t.id }}" {% if form.get('vaccine') == t.id|string %}selected{% endif %}>
+                                            {{ t.name }}{% if not t.core %} (optional){% endif %}
+                                        </option>
+                                    {% endfor %}
+                                    <option value="other" {% if form.get('vaccine') == 'other' %}selected{% endif %}>Other...</option>
+                                </select>
+                            </div>
+                            <div class="field" id="otherField" style="--i:1" hidden>
+                                <label for="other_name">Vaccine name</label>
+                                <input type="text" id="other_name" name="other_name" maxlength="80" value="{{ form.get('other_name', '') }}">
+                            </div>
+                            <div class="field" style="--i:2">
+                                <label for="dose">Dosis</label>
+                                <input type="text" id="dose" name="dose" maxlength="40" placeholder="e.g. 1ml" value="{{ form.get('dose', '') }}" required>
+                            </div>
+                            <div class="field" style="--i:3">
+                                <label for="given_date">Date</label>
+                                <div class="date-wrap">
+                                    <input type="date" id="given_date" name="given_date" min="{{ pet.birth_date.isoformat() }}" max="{{ today }}" value="{{ form.get('given_date') or today }}" required>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button class="btn-pine" type="submit">Continue</button>
+                                <a class="btn-clay" href="{{ url_for('vaccines', pet_id=pet.id) }}">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                {% else %}
+                    {% if last %}
+                        <p class="status-line">All vaccines are up to date for {{ pet.name }}'s age</p>
+                        <p class="section-label">Your last vaccine:</p>
+                        <div class="stat-tiles vacc-tiles">
+                            <div class="stat" style="--i:0">
+                                <span>Vaccine name</span>
+                                <strong>{{ last.name }}</strong>
+                            </div>
+                            <div class="stat" style="--i:1">
+                                <span>Dosis</span>
+                                <strong>{{ last.dose }}</strong>
+                            </div>
+                            <div class="stat" style="--i:2">
+                                <span>Date</span>
+                                <strong>{{ last.given_date.strftime('%d %b %Y') }}</strong>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="status-line">No vaccines are needed yet for {{ pet.name }}'s age</p>
+                    {% endif %}
+                    {% if next_row %}
+                        <div class="next-up">
+                            <p class="status-line">
+                                Your next vaccine is <strong>{{ next_row.type.name }}</strong>
+                                <span class="next-when">{{ next_row.when }}</span>
+                            </p>
+                            <p class="diet-meta">Date: {{ next_row.due.strftime('%d %b %Y') }}</p>
+                        </div>
+                    {% endif %}
+                    {% if history %}
+                        <div class="history">
+                            <p class="section-label">Vaccines applied</p>
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr><th>Date</th><th>Vaccine</th><th>Dosis</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for v in history %}
+                                            <tr>
+                                                <td>{{ v.given_date.strftime('%d %b %Y') }}</td>
+                                                <td>{{ v.name }}</td>
+                                                <td>{{ v.dose }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+                    <div class="actions" style="animation-delay:.3s">
+                        <a class="btn-sage" href="{{ url_for('vaccines', pet_id=pet.id, apply=1) }}">Record a new vaccine</a>
+                    </div>
+                {% endif %}
+                <p class="price-note">
+                    Always follow your vet's advice.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="track-form-card age-card">
+                    <p class="section-label">Age check</p>
+                    <p class="age-line">{{ pet.name }} is <strong>{{ age.label }}</strong></p>
+                    <p class="diet-meta">{{ age.note }}</p>
+                </div>
+                <a class="back-link" href="{{ url_for('dashboard', pet=pet.id) }}">Return</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% if view == 'form' %}
+<script>
+    const vaccineSel = document.getElementById('vaccine');
+    const otherField = document.getElementById('otherField');
+    function toggleOther() { otherField.hidden = vaccineSel.value !== 'other'; }
+    vaccineSel.addEventListener('change', toggleOther);
+    toggleOther();
+</script>
+{% endif %}
+{% endblock %}

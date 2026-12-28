@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Meal placeholder">
+  <rect width="200" height="200" fill="#F2E6D4"/>
+  <ellipse cx="100" cy="152" rx="58" ry="9" fill="#24382B" opacity=".08"/>
+  <path d="M40 98h120a60 52 0 0 1-120 0z" fill="#DCA23C"/>
+  <ellipse cx="100" cy="98" rx="60" ry="12" fill="#EBC06B"/>
+  <circle cx="78" cy="94" r="7" fill="#24382B" opacity=".75"/>
+  <circle cx="102" cy="90" r="7" fill="#24382B" opacity=".75"/>
+  <circle cx="124" cy="96" r="7" fill="#24382B" opacity=".75"/>
+</svg>
